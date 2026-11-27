@@ -1,119 +1,272 @@
+import argparse
+from pathlib import Path
+import sys
+
+from bioio import BioImage
+from matplotlib.figure import Figure
+import matplotlib
+import matplotlib.pyplot as plt
 import numpy as np
 from skimage.color import label2rgb
 from skimage.segmentation import find_boundaries
-import matplotlib.pyplot as plt
+
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+from utils.io import collect_images
 
 
-def plot_masks(img, mask, slices=(0.3, 0.5, 0.7), pths=(0, 100), path=None, show=True):
+def plot_2d_mask(
+    img: np.ndarray,
+    mask: np.ndarray,
+    percentiles: tuple[int, int] = (0, 100),
+    dpi: int = 300,
+    path: str | Path = None,
+    show: bool = False
+) -> None:
     """
-    Plot image slices overlaid with the contours of the corresponding masks.
+    Plot image slices overlaid with the contours of corresponding masks.
 
     Args:
-        img (numpy.ndarray): Image data with shape ZYX or YX.
-        mask (numpy.ndarray): Mask data with shape ZYX or YX.
-        slices (tuple[floats]): Decimals indicating which slices to plot in each dimension.
-        pths (tuple[floats]): Percentiles defining the data range for the plots. Default (0, 100).
-        path (str or Path): Path for saving the figure. Ignored if not set.
-        show (bool): Whether to print the figure inline.
+        img: Image data with dims ZYX or YX.
+        mask: Mask data with dims ZYX or YX.
+        percentiles: Percentiles defining the data range for the plots. Defaults to (0, 100).
+        dpi: Resolution in DPI.
+        show: Whether to print the figure inline.
+        path: Path for saving the figure. If None, the figure is not saved.
+    """
+    # Set data range
+    min_value = np.percentile(img, min(percentiles))
+    max_value = np.percentile(img, max(percentiles))
+
+    # Label edges
+    edges = find_boundaries(mask, mode='thick')
+    contours = label2rgb(edges * mask, bg_label=0)
+
+    # Make figure
+    fig = plt.figure(
+        figsize=(2, 2),
+        dpi=dpi,
+        layout='tight'
+    )
+
+    # Plot image & contours
+    plt.imshow(
+        img[:, :],
+        cmap='gray_r',
+        vmin=min_value,
+        vmax=max_value
+    )
+    plt.imshow(contours, alpha=(edges != 0))
+
+    # Remove ticks & axes
+    plt.xticks([])
+    plt.yticks([])
+    for axis in ['top','bottom','left','right']:
+        plt.gca().spines[axis].set_linewidth(0.5)
+    
+    # Save figure
+    fig.savefig(path)
+    plt.close()
+
+
+def plot_3d_mask(
+    img: np.ndarray,
+    mask: np.ndarray,
+    percentiles: tuple[int, int] = (0, 100),
+    slices: tuple[float, ...] = (0.25, 0.5, 0.75),
+    dpi: int = 300,
+    show: bool = False,
+    path: str | Path = None
+) -> None:
+    """
+    Plot image slices overlaid with the contours of corresponding masks.
+
+    Args:
+        img: Image data with dims ZYX or YX.
+        mask: Mask data with dims ZYX or YX.
+        percentiles: Percentiles defining the data range for the plots. Defaults to (0, 100).
+        slices: Which slices to plot if the input has dims ZYX. Floats are multiplied by the number pixels in a given dim. Defaults to (0.3, 0.5, 0.7).
+        dpi: Resolution in DPI.
+        show: Whether to print the figure inline.
+        path: Path for saving the figure. If None, the figure is not saved.
     """
     # Get dims
-    if img.ndim == 2:
-        y, x = img.shape
-        z = 1
-    else:
-        z, y, x = img.shape
+    z, y, x = img.shape
 
-    min_value = np.percentile(img, min(pths))
-    max_value = np.percentile(img, max(pths))
+    # Set data range
+    min_value = np.percentile(img, min(percentiles))
+    max_value = np.percentile(img, max(percentiles))
 
-    # Make figure and subfigures
-    fig = plt.figure(layout='constrained', dpi=300, figsize=(10, 10))
+    # Make a figure with one subfigure each for y-x, y-z, x-z
+    fig = plt.figure(
+        figsize=(len(slices) * 2, 1.6 * 2),
+        dpi=dpi,
+        layout='tight'
+    )
+    subfigs = fig.subfigures(
+        nrows=3,
+        ncols=1,
+        height_ratios=(1, 0.2, 0.2)
+    )
 
-    # Make one subfigure each for x-y, x-z, and y-z
-    subfigs = fig.subfigures(nrows=3, ncols=1)
-    xy_fig = subfigs[0].subplots(nrows=1, ncols=3, sharex=True, sharey=True)
-    xz_fig = subfigs[1].subplots(nrows=1, ncols=3, sharex=True, sharey=True)
-    yz_fig = subfigs[2].subplots(nrows=1, ncols=3, sharex=True, sharey=True)
+    # Add one subplot per slice
+    yx_axs = subfigs[0].subplots(
+        nrows=1,
+        ncols=len(slices),
+        squeeze=False,
+        sharex=True,
+        sharey=True
+    )
+    yz_axs = subfigs[1].subplots(
+        nrows=1,
+        ncols=len(slices),
+        squeeze=False,
+        sharex=True,
+        sharey=True
+    )
+    xz_axs = subfigs[2].subplots(
+        nrows=1,
+        ncols=len(slices),
+        squeeze=False,
+        sharex=True,
+        sharey=True
+    )
 
-    # Plot 2D data in x-y
-    if z == 1:
+    # Remove ticks & axes
+    for axs in (yx_axs, yz_axs, xz_axs):
+        for col in range(len(slices)):
+            axs[0, col].set_xticks([])
+            axs[0, col].set_yticks([])
+            for axis in ['top','bottom','left','right']:
+                axs[0, col].spines[axis].set_linewidth(0.5)
+
+    # Make plots
+    for i, s in enumerate(slices):
+        # Get slices
+        zi = min(int(z * s), z - 1)            
+        yi = min(int(y * s), y - 1)
+        xi = min(int(x * s), x - 1)
+
         # Label edges
-        edges = find_boundaries(mask, mode='thick')
-        contours = label2rgb(edges * mask, bg_label=0)
+        edges_z = find_boundaries(mask[zi, :, :], mode='thick')
+        contours_z = label2rgb(edges_z * mask[zi, :, :], bg_label=0)
+        edges_y = find_boundaries(mask[:, yi, :], mode='thick')
+        contours_y = label2rgb(edges_y * mask[:, yi, :], bg_label=0)
+        edges_x = find_boundaries(mask[:, :, xi], mode='thick')
+        contours_x = label2rgb(edges_x * mask[:, :, xi], bg_label=0)
 
-        # Plot image & cotours
-        xy_fig[0].imshow(
-            img[:, :],
+        # Plot slices
+        yx_axs[0, i].imshow(
+            img[zi, :, :],
             cmap='gray_r',
             vmin=min_value,
             vmax=max_value
         )
-        xy_fig[0].imshow(contours, alpha=(edges != 0))
-        xy_fig[0].set_title(f'Z=0', fontsize=8)
+        yx_axs[0, i].imshow(contours_z, alpha=(edges_z != 0))
+        yx_axs[0, i].set_title(f'Z={zi}/{z}', fontsize=6)
 
-        # Remove spines from empty subplots
-        for spine in ['top', 'right', 'bottom', 'left']:
-            xy_fig[1].spines[spine].set_visible(False)
-            xy_fig[2].spines[spine].set_visible(False)
-            for i in range(3):
-                xz_fig[i].spines[spine].set_visible(False)
-                yz_fig[i].spines[spine].set_visible(False)
+        xz_axs[0, i].imshow(
+            img[:, yi, :],
+            cmap='gray_r',
+            vmin=min_value,
+            vmax=max_value
+        )
+        xz_axs[0, i].imshow(contours_y, alpha=(edges_y != 0))
+        xz_axs[0, i].set_title(f'Y={yi}/{y}', fontsize=6)
 
-    # Plot 3D data x-y, x-z, and y-z
-    else:
-        for i, s in enumerate(slices):
-            # Get slices
-            zi = min(int(z * s), z - 1)            
-            yi = min(int(y * s), y - 1)
-            xi = min(int(x * s), x - 1)
+        yz_axs[0, i].imshow(
+            img[:, :, xi],
+            cmap='gray_r',
+            vmin=min_value,
+            vmax=max_value
+        )
+        yz_axs[0, i].imshow(contours_x, alpha=(edges_x != 0))
+        yz_axs[0, i].set_title(f'X={xi}/{x}', fontsize=6)
 
-            # Label edges
-            edges_z = find_boundaries(mask[zi, :, :], mode='thick')
-            contours_z = label2rgb(edges_z * mask[zi, :, :], bg_label=0)
-            edges_y = find_boundaries(mask[:, yi, :], mode='thick')
-            contours_y = label2rgb(edges_y * mask[:, yi, :], bg_label=0)
-            edges_x = find_boundaries(mask[:, :, xi], mode='thick')
-            contours_x = label2rgb(edges_x * mask[:, :, xi], bg_label=0)
+    # Save figure
+    fig.savefig(path)
+    plt.close()
 
-            # Plot image & contours in x-y
-            xy_fig[i].imshow(
-                img[zi, :, :],
-                cmap='gray_r',
-                vmin=min_value,
-                vmax=max_value
+
+def get_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--src', nargs='+', required=True, help='List of images and/or directories containing images.')
+    parser.add_argument('--filter_in', nargs='*', required=False, help='Filter out images not containing any of these strings.')
+    parser.add_argument('--filter_out', nargs='*', required=False, help='Filter out images containing any of these strings.')
+    parser.add_argument('--mask_folder', required=False, help='Suffix compared to the ')
+    parser.add_argument('--mask_str', required=True, help='Suffix and file extension of the mask. File extension should be .tif, .npy or .npz')
+    parser.add_argument('--channel', required=True, help='Which channel to plot.')
+    parser.add_argument('--percentiles', nargs=2, required=False, help='Minimum and maximum percentile of the data to plot')
+    parser.add_argument('--slices', nargs='+', required=False, help='Float(s) specifying which slices to plot if input is 3D.')
+    parser.add_argument('--dpi', required=True, help='Resolution of the QC figure in DPI.')
+    return parser.parse_args()
+
+
+def main():
+    args = get_args()
+    src = [e for e in args.src]
+    filter_in = [e for e in args.filter_in]
+    filter_out = [e for e in args.filter_out]
+    mask_folder = args.mask_folder
+    mask_str = args.mask_str
+    channel = int(args.channel)
+    percentiles = tuple(float(f) for f in args.percentiles)
+    slices = tuple(float(f) for f in args.slices)
+    dpi = int(args.dpi)
+
+    # Collect raw images
+    src_imgs = []
+    for path in src:
+        p = Path(path.replace('Volumes', 'mnt'))
+        src_imgs += collect_images(
+            p,
+            in_or=filter_in,
+            out_or=filter_out
+            ) if p.is_dir() else [p]
+
+    # Make a list of dicts, each containing an image-mask pair & the path of the output plot
+    img_pairs = [{
+            'image': p,
+            'mask': p.parent / mask_folder / f'{p.stem}{mask_str}',
+            'plot': p.parent / mask_folder / 'qc' / f'{p.stem}.pdf'
+        } for p in src_imgs]
+
+    # Make plots
+    for img in img_pairs:
+        # Get image & mask data
+        read_img = BioImage(img['image'])
+        img_data = read_img.get_image_data('TCZYX', C=channel).squeeze()
+        read_mask = BioImage(img['mask'])
+        mask_data = read_mask.get_image_data('TCZYX').squeeze()
+
+        # Set path of the output plot
+        fig_path = img['plot']
+        fig_path.parent.mkdir(parents=True, exist_ok=True)
+        
+        # Plot slices in y-x, y-z, x-z if input is 3D
+        if read_img.dims['Z'][0] > 1:
+            plot_3d_mask(
+                img_data.squeeze(),
+                mask_data.squeeze(),
+                percentiles = percentiles,
+                slices=slices,
+                dpi=dpi,
+                path=fig_path
             )
-            xy_fig[i].imshow(contours_z, alpha=(edges_z != 0))
-            xy_fig[i].set_title(f'Z={zi}', fontsize=8)
 
-            # Plot image & contours in x-z
-            xz_fig[i].imshow(
-                img[:, yi, :],
-                cmap='gray_r',
-                vmin=min_value,
-                vmax=max_value
+        # Else make a single y-x plot
+        else:            
+            plot_2d_mask(
+                img_data.squeeze(),
+                mask_data.squeeze(),
+                percentiles = percentiles,
+                dpi=dpi,
+                path=fig_path,
             )
-            xz_fig[i].imshow(contours_y, alpha=(edges_y != 0))
-            xz_fig[i].set_title(f'Y={yi}', fontsize=8)
 
-            # Plot image & contours in y-z
-            yz_fig[i].imshow(
-                img[:, :, xi],
-                cmap='gray_r',
-                vmin=min_value,
-                vmax=max_value
-                )
-            yz_fig[i].imshow(contours_x, alpha=(edges_x != 0))
-            yz_fig[i].set_title(f'X={xi}', fontsize=8)
 
-    # Remove ticks
-    for subfig in zip(xy_fig, xz_fig, yz_fig):
-        for plot in subfig:
-            plot.set_xticks([])
-            plot.set_yticks([])
+if __name__=='__main__':
+    # Use matplotlib backend without qt
+    import matplotlib
+    matplotlib.use("Agg")
 
-    # Show and/or save the figure
-    if show:
-        plt.show()
-    if path is not None:
-        fig.savefig(path)
-        plt.close()
+    main()
