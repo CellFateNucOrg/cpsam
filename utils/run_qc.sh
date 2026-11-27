@@ -15,10 +15,10 @@ src=(
 filter_in=(001)
 filter_out=(bf 10x 20x max)
 mask_folder='dw/masks/'
-mask_suffix='_dw_mask.tif'
+mask_str='_dw_mask.tif'
 channel=0
-slices=(0.25 0.5 0.75)
 percentiles=(0 99.9)
+slices=(0.25 0.5 0.75)
 dpi=450
 
 #### Script ####
@@ -28,8 +28,8 @@ pixi run python qc.py \
 --filter_in "${filter_in[@]}" \
 --filter_out "${filter_out[@]}" \
 --mask_folder "$mask_folder" \
---mask_suffix "$mask_suffix" \
+--mask_str "$mask_str" \
 --channel "$channel" \
---slices "${slices[@]}" \
 --percentiles "${percentiles[@]}" \
+--slices "${slices[@]}" \
 --dpi "$dpi"
