@@ -190,14 +190,14 @@ def plot_3d_mask(
 def get_args():
     parser = argparse.ArgumentParser()
     parser.add_argument('--src', nargs='+', required=True, help='List of images and/or directories containing images.')
-    parser.add_argument('--filter_in', nargs='*', required=True, help='Filter out images not containing any of these strings.')
-    parser.add_argument('--filter_out', nargs='*', required=True, help='Filter out images containing any of these strings.')
-    parser.add_argument('--mask_folder', required=True, help='Suffix compared to the ')
-    parser.add_argument('--mask_suffix', required=True, help='Suffix compared to the ')
+    parser.add_argument('--filter_in', nargs='*', required=False, help='Filter out images not containing any of these strings.')
+    parser.add_argument('--filter_out', nargs='*', required=False, help='Filter out images containing any of these strings.')
+    parser.add_argument('--mask_folder', required=False, help='Suffix compared to the ')
+    parser.add_argument('--mask_str', required=True, help='Suffix and file extension of the mask. File extension should be .tif, .npy or .npz')
     parser.add_argument('--channel', required=True, help='Which channel to plot.')
-    parser.add_argument('--slices', nargs='+', required=True, help='Float(s) specifying which slices to plot if input is 3D.')
-    parser.add_argument('--percentiles', nargs=2, required=True, help='(min, max) percentiles of data to plot.')
-    parser.add_argument('--dpi', required=True, help='Resolution of plots in DPI.')
+    parser.add_argument('--percentiles', nargs=2, required=False, help='Minimum and maximum percentile of the data to plot')
+    parser.add_argument('--slices', nargs='+', required=False, help='Float(s) specifying which slices to plot if input is 3D.')
+    parser.add_argument('--dpi', required=True, help='Resolution of the QC figure in DPI.')
     return parser.parse_args()
 
 
@@ -207,10 +207,10 @@ def main():
     filter_in = [e for e in args.filter_in]
     filter_out = [e for e in args.filter_out]
     mask_folder = args.mask_folder
-    mask_suffix = args.mask_suffix
+    mask_str = args.mask_str
     channel = int(args.channel)
-    slices = tuple(float(f) for f in args.slices)
     percentiles = tuple(float(f) for f in args.percentiles)
+    slices = tuple(float(f) for f in args.slices)
     dpi = int(args.dpi)
 
     # Collect raw images
@@ -226,7 +226,7 @@ def main():
     # Make a list of dicts, each containing an image-mask pair & the path of the output plot
     img_pairs = [{
             'image': p,
-            'mask': p.parent / mask_folder / f'{p.stem}{mask_suffix}',
+            'mask': p.parent / mask_folder / f'{p.stem}{mask_str}',
             'plot': p.parent / mask_folder / 'qc' / f'{p.stem}.pdf'
         } for p in src_imgs]
 
