@@ -1,5 +1,5 @@
 # CPSAM
-Segmentation of C. elegans microscopy images with Cellpose-SAM.
+Segmentation of C. elegans microscopy images using Cellpose-SAM.
 
 # Installation
 Installation instructions are given for pixi, but you can also use conda/mamba.
@@ -19,16 +19,22 @@ This should print something like:
 True # This confirms that CUDA is available
 ```
 
-# Input
-Input data can be anything from 2D to 5D. However, note that:
-* Full 3D segmentation of ring-like shapes (such as EMR-1::mCherry) does not work well; for that reason, images are segmented in 2D and then stitched in Z based on a threshold specified by the user (see `stitch_threshold`).
-* Segmentation of time series is done frame-wise; to ensure each label is unique, duplicates are relabelled before saving the mask.
+# Use
+There are two scripts you can run
+
+## Input
+Input data can be anything from 2D to 5D, but note that:
+* Full 3D segmentation of ring-like shapes (such as EMR-1::mCherry) does not work well, which is why this pipeline relies on Cellpose's 2.5D segmentation (segmentation in 2D, followed by vertical stitching).
+* Segmentation of time series is done frame-wise. To ensure each label is unique, duplicates are relabelled before saving the mask.
 * An option to track cells across frames and cell divisions is WIP.
 
-# Use
+## Output
+Segmented masks are stored as a `.tif`, `.npy`, or a `.npz` in `/masks`. A QC figure containing plots in y-x, x-z, and y-z (x-y only if the input is 2D) of the segmented image with contours of the segmented objects is saved as `.pdf` in `/masks/qc`.
+
+## Segmentation
 Before running the pipeline, open `segment.sh` and specify the parameters as follows:
 * `src_dir=()`: List of one or more directories (separated by space or line) with images you want to segment.
-* `filter_out=()`: Expression(s) (separated by space or line) to filter out specific files. If your input directory contains files you don't want to segment, use this option to filter them out.
+* `filter_out=()`: Filter out images containing ANY of these expressions.
 * `skip_old`: Whether to skip images if a corresponding mask file already exists. `true` or `false`.
 * `channel`: Which channel you want to segment.
 * `batch_size`: Number of tiles processed in parallel. Default is 64. Decrease if you get out-of-memory errors.
@@ -37,11 +43,26 @@ Before running the pipeline, open `segment.sh` and specify the parameters as fol
 * `min_size`: Minimum mask size in pixels. Smaller segmentations are discarded. Default is 15.
 * `max_size`: Maximum mask size as a fraction of total image size. Default is 0.4.
 * `cpsam_model`: Name of the CPSAM model to use or a path to a custom-trained model. Default is `cpsam_v2`.
+* `tack_cells`: Whether to track cells using btrack. This is work in progress and should NOT be set to `true` right now.
 * `mask_str`: Suffix that differentiates the mask from its corresponding image (e.g., _mask.tif).
-* `plot_range=()`: Percentiles defining what data range is used for the QC plots. Especially with deconvolved images, using the full data range leads to oversaturated plots. What works better (and should still be acceptable for raw images) is `(1, 0.99)`.
-* `pixi_dir`: Path to this repository (including the folder `CPSAM` itself).
+* `folder`: Name of a subfolder (inside the `masks` folder) in which to save the masks.
+* `percentiles=()`: Minimum and maximum percentile of the data to plot in the QC figure. What works best will depend on the input and may need some testing. Defaults to `(0, 100)`.
+* `slices=()`: Which slices to plot in the QC figure. Should one or more float(s) `[0, 1]`, each of which is then multiplied by the number of slices X, Y, and Z. For example, if an image is 1000 x 1000 pixels big and contains 50 planes, and slice `0.5` is selected, then plane 25 (in x-y) , column 500 (in y-z) , and row 500 (in x-z) will be plotted. Defaults to `(0.25 0.5 0.75)`. Ignored if the input is not 3D.
+* `dpi`: Resolution of the QC figure in DPI. Defaults to 300.
+* `pixi_dir`: Path to this repository (including the `cpsam` folder itself).
 
 Once all the parameters are set, launch the script: `sbatch segment.sh`.
 
-# Output
-Segmented masks are stored as a `.tif`, `.npy`, or a `.npz` file. For each mask, a QC plot is saved as a PDF file. For Z-stacks, three different planes are plotted in x-y, x-z, and y-z each. For time series, each frame gets a separate QC plot.
+## QC (only)
+In case you want a QC without running a segmentation, use the script `/utils/run_qc.sh`. Specify the parameters as follows:
+* `src`: Images and/or directories containing the images (not masks) to plot.
+* `filter_in`: Filter out images NOT containing ANY of these expressions.
+* `filter_out`: Filter out images containing ANY of these expressions.
+* `mask_folder`: Subfolder (relative to the folder containing the plotted image) containing the mask.
+* `channel`: Which channel to plot.
+
+Parameters `percentiles`, `slices`, and `dpi` work as explained in the section above.
+
+Once all the parameters are set, launch the script: `sbatch run_qc.sh`.
+
+
