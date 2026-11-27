@@ -52,8 +52,8 @@ def get_args():
     parser.add_argument('--track_cells', required=False, help='Whether to track cell nuclei across time points and through cell divisions.')
     parser.add_argument('--mask_str', required=True, help='Suffix and file extension of the mask. File extension should be .tif, .npy or .npz')
     parser.add_argument('--folder', required=False, help='Optional subfolder (inside masks folder) in which the masks will be saved.')
-    parser.add_argument('--percentiles', required=False, nargs=2, help='Which data range (as percentiles) to plot in the QC figure.')
-    parser.add_argument('--slices', required=False, nargs='+', help='Which slices (as floats) to plot in the QC figure.')
+    parser.add_argument('--percentiles', required=False, nargs=2, help='Minimum and maximum percentile of the data to plot.')
+    parser.add_argument('--slices', required=False, nargs='+', help='Float(s) specifying which slices to plot if input is 3D.')
     parser.add_argument('--dpi', required=False, help='Resolution of the QC figure in DPI.')
     return parser.parse_args()
 
