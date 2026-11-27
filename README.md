@@ -20,8 +20,6 @@ True # This confirms that CUDA is available
 ```
 
 # Use
-There are two scripts you can run
-
 ## Input
 Input data can be anything from 2D to 5D, but note that:
 * Full 3D segmentation of ring-like shapes (such as EMR-1::mCherry) does not work well, which is why this pipeline relies on Cellpose's 2.5D segmentation (segmentation in 2D, followed by vertical stitching).
@@ -61,8 +59,8 @@ In case you want a QC without running a segmentation, use the script `/utils/run
 * `mask_folder`: Subfolder (relative to the folder containing the plotted image) containing the mask.
 * `channel`: Which channel to plot.
 
-Parameters `percentiles`, `slices`, and `dpi` work as explained in the section above.
+The parameters `percentiles`, `slices`, and `dpi` work as explained in the section above.
 
-Once all the parameters are set, launch the script: `sbatch run_qc.sh`.
+To launch the script: `sbatch utils/run_qc.sh`.
 
 
