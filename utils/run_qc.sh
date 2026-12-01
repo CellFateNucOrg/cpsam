@@ -5,7 +5,6 @@
 #SBATCH -c 8
 #SBATCH --mem 16GB
 
-
 #### Config ####
 
 src=(
@@ -23,6 +22,7 @@ dpi=450
 pixi_dir=path/to/cpsam
 
 #### Script ####
+
 cd "${pixi_dir/Volumes/mnt}"
 
 pixi run python utils/qc.py \
