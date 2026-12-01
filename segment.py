@@ -39,7 +39,7 @@ def relabel_dupes(mask: np.ndarray) -> np.ndarray:
 
 def get_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--src_dir', required=True, help='Directories with images to segment.')
+    parser.add_argument('--input_dir', required=True, help='Directories with images to segment.')
     parser.add_argument('--filter_out', required=False, nargs='*', help='Filter out files containing any of these expressions.')
     parser.add_argument('--skip_old', required=False, help='Whether to skip previously segmented images.')
     parser.add_argument('--channel', required=True, type=int, help='Which channel to segment.')
@@ -60,7 +60,7 @@ def get_args():
 
 def main():
     args = get_args()
-    src_dir = Path(args.src_dir)
+    input_dir = Path(args.input_dir)
     filter_out = [s for s in args.filter_out]
     skip_old = args.skip_old.lower() in ('1', 'true')
     channel = int(args.channel)
@@ -78,7 +78,7 @@ def main():
     dpi = int(args.dpi)
     
     # Collect images
-    imgs = collect_images(src_dir, out_or=filter_out)
+    imgs = collect_images(input_dir, out_or=filter_out)
 
     # Load model
     model = models.CellposeModel(
@@ -88,7 +88,7 @@ def main():
     
 
     # Make dirs
-    masks_dir = src_dir / 'masks' / folder
+    masks_dir = input_dir / 'masks' / folder
     masks_dir.mkdir(parents=True, exist_ok=True)
     logs_dir = masks_dir / 'logs'
     logs_dir.mkdir(parents=True, exist_ok=True)
