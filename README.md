@@ -52,7 +52,7 @@ Before running the pipeline, open `segment.sh` and specify the parameters as fol
 Once all the parameters are set, launch the script: `sbatch segment.sh`.
 
 ## QC (only)
-In case you already have segmented images and want do to only the QC, use the script `/utils/run_qc.sh`. Specify the parameters as follows:
+In case you already have segmented images and want do to only the QC, use the script `utils/run_qc.sh`. Specify the parameters as follows:
 * `src`: Images and/or directories containing the images (not masks) to plot.
 * `filter_in`: Filter out images NOT containing ANY of these expressions.
 * `mask_dir`: Relative (to the specified input) or absolute path of the directory containing the masks.
