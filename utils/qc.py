@@ -192,8 +192,9 @@ def get_args():
     parser.add_argument('--src', nargs='+', required=True, help='List of images and/or directories containing images.')
     parser.add_argument('--filter_in', nargs='*', required=False, help='Filter out images not containing any of these strings.')
     parser.add_argument('--filter_out', nargs='*', required=False, help='Filter out images containing any of these strings.')
-    parser.add_argument('--mask_folder', required=False, help='Suffix compared to the ')
+    parser.add_argument('--mask_dir', required=False, help='Subfolder containing the mask.')
     parser.add_argument('--mask_str', required=True, help='Suffix and file extension of the mask. File extension should be .tif, .npy or .npz')
+    parser.add_argument('--qc_dir', required=False, help='Subfolder containing the mask.')
     parser.add_argument('--channel', required=True, help='Which channel to plot.')
     parser.add_argument('--percentiles', nargs=2, required=False, help='Minimum and maximum percentile of the data to plot')
     parser.add_argument('--slices', nargs='+', required=False, help='Float(s) specifying which slices to plot if input is 3D.')
@@ -203,11 +204,12 @@ def get_args():
 
 def main():
     args = get_args()
-    src = [e for e in args.src]
+    src = [Path(e.replace('Volumes', 'mnt')) for e in args.src]
     filter_in = [e for e in args.filter_in]
     filter_out = [e for e in args.filter_out]
-    mask_folder = args.mask_folder
+    mask_dir = Path(args.mask_dir)
     mask_str = args.mask_str
+    qc_dir = Path(args.qc_dir)
     channel = int(args.channel)
     percentiles = tuple(float(f) for f in args.percentiles)
     slices = tuple(float(f) for f in args.slices)
@@ -216,19 +218,29 @@ def main():
     # Collect raw images
     src_imgs = []
     for path in src:
-        p = Path(path.replace('Volumes', 'mnt'))
+        # p = Path(path.replace('Volumes', 'mnt'))
         src_imgs += collect_images(
-            p,
+            path,
             in_or=filter_in,
             out_or=filter_out
-            ) if p.is_dir() else [p]
+        ) if path.is_dir() else [path]
 
     # Make a list of dicts, each containing an image-mask pair & the path of the output plot
-    img_pairs = [{
-            'image': p,
-            'mask': p.parent / mask_folder / f'{p.stem}{mask_str}',
-            'plot': p.parent / mask_folder / 'qc' / f'{p.stem}.pdf'
-        } for p in src_imgs]
+    img_pairs = [
+        {
+            'image': path,
+            'mask': (
+                mask_dir / f'{path.stem}{mask_str}'
+                if mask_dir.is_absolute() else
+                path.parent / mask_dir / f'{path.stem}{mask_str}'
+            ),
+            'plot': (
+                qc_dir / f'{path.stem}.pdf'
+                if qc_dir.is_absolute() else
+                path.parent / qc_dir / f'{path.stem}.pdf'
+            )
+        } for path in src_imgs
+    ]
 
     # Make plots
     for img in img_pairs:
