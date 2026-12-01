@@ -4,24 +4,23 @@
 #SBATCH -t 1500
 #SBATCH -c 8
 #SBATCH --mem 16GB
-#SBATCH --mail-type END,FAIL
-#SBATCH --mail-user dario.bernasconi@unibe.ch
+
 
 #### Config ####
 
 src=(
-'/Volumes/meister.data/meli/daf19_imaging/20261108_ma_crest_sd_1566_hs_l3/dw'
+
 )
 filter_in=('001')
 filter_out=(.DS_Store bf 10x 20x max)
-mask_dir='masks/channel_1_mCherry'
+mask_dir='masks'
 mask_str='_mask.tif'
-qc_dir=/Volumes/meister.data/meli/daf19_imaging/20261108_ma_crest_sd_1566_hs_l3/dw/qc
+qc_dir='qc'
 channel=1
 percentiles=(0 99.9)
 slices=(0.25 0.5 0.75)
 dpi=450
-pixi_dir=/Volumes/meister.data/dario/code/cpsam
+pixi_dir=path/to/cpsam
 
 #### Script ####
 cd "${pixi_dir/Volumes/mnt}"
