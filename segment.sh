@@ -8,10 +8,9 @@
 
 #### Config ####
 
-src_dirs=(
-
+input_dirs=(
 )
-filter_out=(max bf)
+filter_out=()
 skip_old=false
 channel=1
 batch_size=64
@@ -30,12 +29,11 @@ pixi_dir=/path/to/cpsam
 
 #### Script ####
 
-pixi_dir=${pixi_dir/Volumes/mnt}
-cd $pixi_dir
+cd "${pixi_dir/Volumes/mnt}"
 
-for dir in ${src_dirs[@]}; do
+for dir in ${input_dirs[@]}; do
     pixi run python segment.py \
-    --src_dir "${dir/Volumes/mnt}" \
+    --input_dir "${dir/Volumes/mnt}" \
     --filter_out "${filter_out[@]}" \
     --skip_old "$skip_old" \
     --channel "$channel" \
