@@ -189,7 +189,7 @@ def plot_3d_mask(
 
 def get_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--src', nargs='+', required=True, help='List of images and/or directories containing images.')
+    parser.add_argument('--input_dir', nargs='+', required=True, help='List of images and/or directories containing images.')
     parser.add_argument('--filter_in', nargs='*', required=False, help='Filter out images not containing any of these strings.')
     parser.add_argument('--filter_out', nargs='*', required=False, help='Filter out images containing any of these strings.')
     parser.add_argument('--mask_dir', required=False, help='Subfolder containing the mask.')
@@ -204,7 +204,7 @@ def get_args():
 
 def main():
     args = get_args()
-    src = [Path(e.replace('Volumes', 'mnt')) for e in args.src]
+    input_dir = [Path(e.replace('Volumes', 'mnt')) for e in args.input_dir]
     filter_in = [e for e in args.filter_in]
     filter_out = [e for e in args.filter_out]
     mask_dir = Path(args.mask_dir)
@@ -216,10 +216,10 @@ def main():
     dpi = int(args.dpi)
 
     # Collect raw images
-    src_imgs = []
-    for path in src:
+    imgs = []
+    for path in input_dir:
         # p = Path(path.replace('Volumes', 'mnt'))
-        src_imgs += collect_images(
+        imgs += collect_images(
             path,
             in_or=filter_in,
             out_or=filter_out
@@ -239,7 +239,7 @@ def main():
                 if qc_dir.is_absolute() else
                 path.parent / qc_dir / f'{path.stem}.pdf'
             )
-        } for path in src_imgs
+        } for path in imgs
     ]
 
     # Make plots
