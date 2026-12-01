@@ -5,7 +5,7 @@ import numpy as np
 
 
 def collect_images(
-    dir_: str | Path,
+    src: str | Path,
     ftypes: list[str] | None = None,
     in_and: list[str] | None = None,
     in_or: list[str] | None = None,
@@ -16,7 +16,7 @@ def collect_images(
     Collect image files from a directory based on file types and filename filters.
 
     Args:
-        dir_: Directory to search.
+        src: Directory to search.
         ftypes: File extensions to include. Defaults to ['.tif', '.nd2', '.czi', '.lif'].
         in_and: Include files containing all specified strings.
         in_or: Include files containing at least one specified string.
@@ -26,7 +26,7 @@ def collect_images(
     Returns:
         Sorted list of matching file paths.
     """
-    p = Path(dir_)
+    p = Path(src)
     ftypes = ['.tif', '.nd2', '.czi', '.lif'] if ftypes is None else ftypes
     imgs = []
 
