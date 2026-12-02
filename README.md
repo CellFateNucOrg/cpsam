@@ -31,7 +31,7 @@ Segmented masks are stored as a `.tif`, `.npy`, or a `.npz` in `/masks`. A QC fi
 
 ## Segmentation
 Before running the pipeline, open `segment.sh` and specify the parameters as follows:
-* `src=()`: List of one or more directories (separated by space or line) with images you want to segment.
+* `input-dir=()`: List of one or more directories (separated by space or line) with images you want to segment.
 * `filter_out=()`: Filter out images containing ANY of these expressions.
 * `skip_old`: Whether to skip images if a corresponding mask file already exists. `true` or `false`.
 * `channel`: Which channel you want to segment.
@@ -53,7 +53,7 @@ Once all the parameters are set, launch the script: `sbatch segment.sh`.
 
 ## QC (only)
 In case you already have segmented images and want do to only the QC, use the script `utils/run_qc.sh`. Specify the parameters as follows:
-* `src`: Images and/or directories containing the images (not masks) to plot.
+* `input_dir`: Images and/or directories containing the images (not masks) to plot.
 * `filter_in`: Filter out images NOT containing ANY of these expressions.
 * `mask_dir`: Relative (to the specified input) or absolute path of the directory containing the masks.
 * `qc_dir`: Relative (to the specified input) or absolute path of the directory in which the QC figures will be saved.
